@@ -24,6 +24,14 @@ export default function TVCard({
   const router = useRouter();
   const poster = item.poster ? processImageUrl(item.poster) : '';
   const rating = !!item.rate && /^\d+(\.\d+)?$/.test(item.rate);
+  const rateNum = item.rate ? parseFloat(item.rate) : NaN;
+  const rateTier = Number.isFinite(rateNum)
+    ? rateNum >= 8
+      ? 'hi'
+      : rateNum >= 6.5
+      ? 'mid'
+      : 'lo'
+    : 'mid';
   const progress = item.rate?.endsWith('%')
     ? Math.min(100, Math.max(0, parseFloat(item.rate)))
     : null;
@@ -78,6 +86,22 @@ export default function TVCard({
       }`}
     >
       <div className='relative aspect-[2/3] overflow-hidden rounded-lg bg-[#232325]'>
+        {rating && (
+          <span
+            aria-label={`评分 ${item.rate}`}
+            className={`mtv-rate mtv-rate-flag ${rateTier}`}
+            style={{ right: 'auto', left: 8 }}
+          >
+            <span className='mtv-rate-stars'>
+              {[0, 1, 2].map((i) => (
+                <svg key={i} viewBox='0 0 24 24'>
+                  <path d='M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7z' />
+                </svg>
+              ))}
+            </span>
+            {item.rate}
+          </span>
+        )}
         {item.currentEpisode != null && item.totalEpisodes != null && (
           <span
             aria-label={`第 ${item.currentEpisode} 集，共 ${item.totalEpisodes} 集`}
