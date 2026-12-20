@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { getCacheTime } from '@/lib/config';
 import { fetchDoubanData } from '@/lib/douban';
+import { applyTmdbRatings } from '@/lib/tmdb-ratings';
 import { DoubanResult } from '@/lib/types';
 
 interface DoubanRecommendApiResponse {
@@ -106,6 +107,8 @@ export async function GET(request: NextRequest) {
         rate: item.rating?.value ? item.rating.value.toFixed(1) : '',
         year: item.year,
       }));
+    // rate 换成 TMDB 评分（未配置/未匹配则保留豆瓣评分）
+    await applyTmdbRatings(list, kind === 'tv' ? 'tv' : 'movie');
     const response: DoubanResult = {
       code: 200,
       message: '获取成功',
