@@ -2313,10 +2313,39 @@ function TVPlayClient() {
   );
 }
 
+function TVPlayRedirect() {
+  const searchParams = useSearchParams();
+  useEffect(() => {
+    // 播放界面统一改用经典版 /play 的布局（与 douban.goldm.cc.cd/play 一致）
+    const q = new URLSearchParams();
+    const passthrough = [
+      'source',
+      'id',
+      'title',
+      'year',
+      'stype',
+      'line',
+      'fileName',
+    ];
+    for (const key of passthrough) {
+      const v = searchParams.get(key);
+      if (v) q.set(key, v);
+    }
+    const stitle = searchParams.get('stitle') || searchParams.get('q');
+    if (stitle) q.set('stitle', stitle);
+    const idx = searchParams.get('index');
+    if (idx !== null && Number.isFinite(Number(idx))) {
+      q.set('episode', String(Math.max(1, Number(idx) + 1)));
+    }
+    window.location.replace('/play?' + q.toString());
+  }, [searchParams]);
+  return null;
+}
+
 export default function TVPlayPage() {
   return (
     <Suspense fallback={null}>
-      <TVPlayClient />
+      <TVPlayRedirect />
     </Suspense>
   );
 }
