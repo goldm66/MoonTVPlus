@@ -19,21 +19,7 @@ import TVRecordMenu from '@/components/tv/TVRecordMenu';
 import TVRow from '@/components/tv/TVRow';
 import { TVItem, TVSection } from '@/components/tv/types';
 
-async function loadDouban(
-  kind: 'movie' | 'tv',
-  tag: string,
-  type: TVItem['type']
-): Promise<TVItem[]> {
-  const res = await fetch(
-    `/api/douban?type=${kind}&tag=${encodeURIComponent(tag)}&pageSize=12`,
-    { cache: 'no-store' }
-  );
-  if (!res.ok) return [];
-  const data = await res.json();
-  return (data.list || []).map((item: TVItem) => ({ ...item, type }));
-}
-
-interface TmdbUpcomingRow {
+interface TmdbRow {
   id: number;
   title?: string;
   poster_path?: string | null;
@@ -42,21 +28,22 @@ interface TmdbUpcomingRow {
   media_type?: string;
 }
 
-async function loadUpcoming(): Promise<TVItem[]> {
+async function loadTmdb(url: string): Promise<TVItem[]> {
   try {
-    const res = await fetch('/api/tmdb/upcoming', { cache: 'no-store' });
+    const res = await fetch(url, { cache: 'no-store' });
     if (!res.ok) return [];
     const data = await res.json();
-    const rows: TmdbUpcomingRow[] = Array.isArray(data?.data) ? data.data : [];
+    const rows: TmdbRow[] = Array.isArray(data?.data) ? data.data : [];
     return rows.map((it) => {
-      const isTv = it.media_type === 'tv';
+      const mediaType = it.media_type === 'tv' ? 'tv' : 'movie';
+      const isTv = mediaType === 'tv';
       const dateStr =
         typeof it.release_date === 'string' ? it.release_date : '';
       const year = dateStr ? dateStr.slice(0, 4) : undefined;
       const vote = typeof it.vote_average === 'number' ? it.vote_average : 0;
       const title = it.title || '';
       return {
-        id: `tmdb-${it.media_type || 'movie'}-${it.id}`,
+        id: `tmdb-${mediaType}-${it.id}`,
         title,
         poster: it.poster_path
           ? `${getTmdbImageBaseUrl()}/t/p/w500${it.poster_path}`
@@ -73,6 +60,9 @@ async function loadUpcoming(): Promise<TVItem[]> {
     return [];
   }
 }
+
+const loadUpcoming = () => loadTmdb('/api/tmdb/upcoming');
+const loadTmdbList = (query: string) => loadTmdb(`/api/tmdb/list?${query}`);
 
 function hrefFromKey(
   key: string,
@@ -173,14 +163,14 @@ export default function TVHomeClient() {
     );
     async function load() {
       setLoading(true);
-      const [records, favorites, hotMovies, hotSeries, anime, variety, upcoming] =
+      const [records, favorites, topMovies, topSeries, hotAnime, variety, upcoming] =
         await Promise.all([
           getAllPlayRecords().catch(() => ({})),
           getAllFavorites().catch(() => ({})),
-          loadDouban('movie', '热门', 'movie').catch(() => []),
-          loadDouban('tv', '热门', 'tv').catch(() => []),
-          loadDouban('tv', '动画', 'tv').catch(() => []),
-          loadDouban('tv', '综艺', 'tv').catch(() => []),
+          loadTmdbList('kind=movie&list=top_rated').catch(() => []),
+          loadTmdbList('kind=tv&list=top_rated').catch(() => []),
+          loadTmdbList('kind=tv&list=discover&genre=16').catch(() => []),
+          loadTmdbList('kind=tv&list=discover&genre=10764,10767').catch(() => []),
           loadUpcoming().catch(() => []),
         ]);
       if (!alive) return;
@@ -195,10 +185,10 @@ export default function TVHomeClient() {
         { title: '继续观看', subtitle: '最近 20 条播放记录', items: playItems },
         { title: '我的收藏', subtitle: '最近收藏的内容', items: favoriteItems },
         {
-          title: '热门电影',
-          subtitle: '豆瓣热门影片',
+          title: '高分电影',
+          subtitle: 'TMDB 高分影片',
           href: '/tv/movie',
-          items: hotMovies,
+          items: topMovies,
         },
         {
           title: '即将上映',
@@ -206,20 +196,20 @@ export default function TVHomeClient() {
           items: upcoming,
         },
         {
-          title: '热门剧集',
-          subtitle: '豆瓣热门剧集',
+          title: '高分剧集',
+          subtitle: 'TMDB 高分剧集',
           href: '/tv/series',
-          items: hotSeries,
+          items: topSeries,
         },
         {
           title: '动漫推荐',
-          subtitle: '新番与经典动画',
+          subtitle: 'TMDB 热门动画',
           href: '/tv/anime',
-          items: anime,
+          items: hotAnime,
         },
         {
           title: '综艺推荐',
-          subtitle: '热门综艺节目',
+          subtitle: 'TMDB 热门综艺',
           href: '/tv/variety',
           items: variety,
         },

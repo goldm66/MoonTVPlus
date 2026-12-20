@@ -3,6 +3,8 @@
 import { Loader2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
+import { getTmdbImageBaseUrl } from '@/lib/tmdb-image-base';
+
 import {
   BangumiCalendarData,
   GetBangumiCalendarData,
@@ -22,18 +24,45 @@ const weekdayMap: Record<string, string> = {
   Sun: '周日',
 };
 
-async function loadDouban(
-  kind: 'movie' | 'tv',
-  tag: string,
-  type: TVItem['type']
-): Promise<TVItem[]> {
-  const res = await fetch(
-    `/api/douban?type=${kind}&tag=${encodeURIComponent(tag)}&pageSize=12`,
-    { cache: 'no-store' }
-  );
-  if (!res.ok) return [];
-  const data = await res.json();
-  return (data.list || []).map((item: TVItem) => ({ ...item, type }));
+interface TmdbRow {
+  id: number;
+  title?: string;
+  poster_path?: string | null;
+  release_date?: string;
+  vote_average?: number;
+  media_type?: string;
+}
+
+async function loadTmdbList(query: string): Promise<TVItem[]> {
+  try {
+    const res = await fetch(`/api/tmdb/list?${query}`, { cache: 'no-store' });
+    if (!res.ok) return [];
+    const data = await res.json();
+    const rows: TmdbRow[] = Array.isArray(data?.data) ? data.data : [];
+    return rows.map((it) => {
+      const mediaType = it.media_type === 'tv' ? 'tv' : 'movie';
+      const isTv = mediaType === 'tv';
+      const dateStr = typeof it.release_date === 'string' ? it.release_date : '';
+      const year = dateStr ? dateStr.slice(0, 4) : undefined;
+      const vote = typeof it.vote_average === 'number' ? it.vote_average : 0;
+      const title = it.title || '';
+      return {
+        id: `tmdb-${mediaType}-${it.id}`,
+        title,
+        poster: it.poster_path
+          ? `${getTmdbImageBaseUrl()}/t/p/w500${it.poster_path}`
+          : undefined,
+        year,
+        rate: vote > 0 ? vote.toFixed(1) : undefined,
+        type: isTv ? 'tv' : 'movie',
+        href: `/tv/detail?title=${encodeURIComponent(title)}${
+          year ? `&year=${year}` : ''
+        }&stype=${isTv ? 'tv' : 'movie'}`,
+      } as TVItem;
+    });
+  } catch {
+    return [];
+  }
 }
 
 function bangumiToItem(anime: BangumiCalendarData['items'][number]): TVItem {
@@ -73,10 +102,10 @@ export default function TVAnimePage() {
       const [calendarData, hotAnime, jpAnime, cnAnime, animeMovies] =
         await Promise.all([
           GetBangumiCalendarData().catch(() => []),
-          loadDouban('tv', '动画', 'tv').catch(() => []),
-          loadDouban('tv', '日本动画', 'tv').catch(() => []),
-          loadDouban('tv', '国产动画', 'tv').catch(() => []),
-          loadDouban('movie', '动画', 'movie').catch(() => []),
+          loadTmdbList('kind=tv&list=discover&genre=16').catch(() => []),
+          loadTmdbList('kind=tv&list=discover&genre=16&country=JP').catch(() => []),
+          loadTmdbList('kind=tv&list=discover&genre=16&country=CN').catch(() => []),
+          loadTmdbList('kind=movie&list=discover&genre=16').catch(() => []),
         ]);
       if (!alive) return;
       setCalendar(calendarData);

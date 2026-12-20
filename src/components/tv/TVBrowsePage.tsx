@@ -3,24 +3,48 @@
 import { Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { getTmdbImageBaseUrl } from '@/lib/tmdb-image-base';
 import { processImageUrl } from '@/lib/utils';
 
 import TVLayout from './TVLayout';
 import TVRow from './TVRow';
 import { TVItem, TVSection } from './types';
 
-async function loadDouban(
-  kind: 'movie' | 'tv',
-  tag: string,
-  type: TVItem['type']
-): Promise<TVItem[]> {
-  const res = await fetch(
-    `/api/douban?type=${kind}&tag=${encodeURIComponent(tag)}&pageSize=12`,
-    { cache: 'no-store' }
-  );
+interface TmdbRow {
+  id: number;
+  title?: string;
+  poster_path?: string | null;
+  release_date?: string;
+  vote_average?: number;
+  media_type?: string;
+}
+
+async function loadTmdbList(query: string): Promise<TVItem[]> {
+  const res = await fetch(`/api/tmdb/list?${query}`, { cache: 'no-store' });
   if (!res.ok) throw new Error('load failed');
   const data = await res.json();
-  return (data.list || []).map((item: TVItem) => ({ ...item, type }));
+  const rows: TmdbRow[] = Array.isArray(data?.data) ? data.data : [];
+  return rows.map((it) => {
+    const mediaType = it.media_type === 'tv' ? 'tv' : 'movie';
+    const isTv = mediaType === 'tv';
+    const dateStr = typeof it.release_date === 'string' ? it.release_date : '';
+    const year = dateStr ? dateStr.slice(0, 4) : undefined;
+    const vote = typeof it.vote_average === 'number' ? it.vote_average : 0;
+    const title = it.title || '';
+    return {
+      id: `tmdb-${mediaType}-${it.id}`,
+      title,
+      poster: it.poster_path
+        ? `${getTmdbImageBaseUrl()}/t/p/w500${it.poster_path}`
+        : undefined,
+      year,
+      rate: vote > 0 ? vote.toFixed(1) : undefined,
+      type: isTv ? 'tv' : 'movie',
+      href: `/tv/detail?title=${encodeURIComponent(title)}${
+        year ? `&year=${year}` : ''
+      }&stype=${isTv ? 'tv' : 'movie'}`,
+    } as TVItem;
+  });
 }
 
 export default function TVBrowsePage({
@@ -37,10 +61,8 @@ export default function TVBrowsePage({
   sections: Array<{
     title: string;
     subtitle?: string;
-    kind: 'movie' | 'tv';
-    tag: string;
-    type: TVItem['type'];
     href?: string;
+    query: string;
   }>;
 }) {
   const [rows, setRows] = useState<TVSection[]>([]);
@@ -53,7 +75,7 @@ export default function TVBrowsePage({
         title: section.title,
         subtitle: section.subtitle,
         href: section.href,
-        items: await loadDouban(section.kind, section.tag, section.type),
+        items: await loadTmdbList(section.query),
       }))
     ).then((results) => {
       if (!alive) return;
