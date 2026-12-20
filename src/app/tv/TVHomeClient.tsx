@@ -11,6 +11,7 @@ import {
   PlayRecord,
   subscribeToDataUpdates,
 } from '@/lib/db.client';
+import { getTmdbImageBaseUrl } from '@/lib/tmdb-image-base';
 
 import { TVCardMenuHandler } from '@/components/tv/TVCard';
 import TVLayout from '@/components/tv/TVLayout';
@@ -30,6 +31,47 @@ async function loadDouban(
   if (!res.ok) return [];
   const data = await res.json();
   return (data.list || []).map((item: TVItem) => ({ ...item, type }));
+}
+
+interface TmdbUpcomingRow {
+  id: number;
+  title?: string;
+  poster_path?: string | null;
+  release_date?: string;
+  vote_average?: number;
+  media_type?: string;
+}
+
+async function loadUpcoming(): Promise<TVItem[]> {
+  try {
+    const res = await fetch('/api/tmdb/upcoming', { cache: 'no-store' });
+    if (!res.ok) return [];
+    const data = await res.json();
+    const rows: TmdbUpcomingRow[] = Array.isArray(data?.data) ? data.data : [];
+    return rows.map((it) => {
+      const isTv = it.media_type === 'tv';
+      const dateStr =
+        typeof it.release_date === 'string' ? it.release_date : '';
+      const year = dateStr ? dateStr.slice(0, 4) : undefined;
+      const vote = typeof it.vote_average === 'number' ? it.vote_average : 0;
+      const title = it.title || '';
+      return {
+        id: `tmdb-${it.media_type || 'movie'}-${it.id}`,
+        title,
+        poster: it.poster_path
+          ? `${getTmdbImageBaseUrl()}/t/p/w500${it.poster_path}`
+          : undefined,
+        year,
+        rate: vote > 0 ? vote.toFixed(1) : undefined,
+        type: isTv ? 'tv' : 'movie',
+        href: `/tv/detail?title=${encodeURIComponent(title)}${
+          year ? `&year=${year}` : ''
+        }&stype=${isTv ? 'tv' : 'movie'}`,
+      } as TVItem;
+    });
+  } catch {
+    return [];
+  }
 }
 
 function hrefFromKey(
@@ -131,7 +173,7 @@ export default function TVHomeClient() {
     );
     async function load() {
       setLoading(true);
-      const [records, favorites, hotMovies, hotSeries, anime, variety] =
+      const [records, favorites, hotMovies, hotSeries, anime, variety, upcoming] =
         await Promise.all([
           getAllPlayRecords().catch(() => ({})),
           getAllFavorites().catch(() => ({})),
@@ -139,6 +181,7 @@ export default function TVHomeClient() {
           loadDouban('tv', '热门', 'tv').catch(() => []),
           loadDouban('tv', '动画', 'tv').catch(() => []),
           loadDouban('tv', '综艺', 'tv').catch(() => []),
+          loadUpcoming().catch(() => []),
         ]);
       if (!alive) return;
 
@@ -156,6 +199,11 @@ export default function TVHomeClient() {
           subtitle: '豆瓣热门影片',
           href: '/tv/movie',
           items: hotMovies,
+        },
+        {
+          title: '即将上映',
+          subtitle: 'TMDB 即将上映',
+          items: upcoming,
         },
         {
           title: '热门剧集',
