@@ -893,10 +893,26 @@ function DoubanPageClient() {
   );
 }
 
+function DoubanRedirect() {
+  const searchParams = useSearchParams();
+  const type = searchParams.get('type') || 'movie';
+  useEffect(() => {
+    const map: Record<string, string> = {
+      movie: '/tv/movie',
+      tv: '/tv/series',
+      show: '/tv/variety',
+      anime: '/tv/anime',
+      custom: '/tv',
+    };
+    window.location.replace(map[type] || '/tv');
+  }, [type]);
+  return null;
+}
+
 export default function DoubanPage() {
   return (
-    <Suspense>
-      <DoubanPageClient />
+    <Suspense fallback={null}>
+      <DoubanRedirect />
     </Suspense>
   );
 }

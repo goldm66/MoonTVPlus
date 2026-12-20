@@ -18,7 +18,7 @@ import {
   BangumiCalendarData,
   GetBangumiCalendarData,
 } from '@/lib/bangumi.client';
-import { getDoubanCategories } from '@/lib/douban.client';
+import { getTmdbImageBaseUrl } from '@/lib/tmdb-image-base';
 import { getTMDBImageUrl, TMDBItem } from '@/lib/tmdb.client';
 import { DoubanItem } from '@/lib/types';
 import { base58Encode, processImageUrl } from '@/lib/utils';
@@ -33,6 +33,34 @@ import ScrollableRow from '@/components/ScrollableRow';
 import { useSite } from '@/components/SiteProvider';
 import Toast, { ToastProps } from '@/components/Toast';
 import VideoCard from '@/components/VideoCard';
+
+
+// 从 /api/tmdb/list 取数据，转成首页用的 DoubanItem 结构
+async function getTmdbHomeList(query: string): Promise<DoubanResult | null> {
+  try {
+    const response = await fetch(`/api/tmdb/list?${query}`, {
+      cache: 'no-store',
+    });
+    if (!response.ok) return null;
+    const result = await response.json();
+    const rows = Array.isArray(result?.data) ? result.data : [];
+    return {
+      code: 200,
+      message: '获取成功',
+      list: rows.map((it: any) => ({
+        id: String(it.id),
+        title: it.title || '',
+        poster: it.poster_path
+          ? `${getTmdbImageBaseUrl()}/t/p/w500${it.poster_path}`
+          : '',
+        rate: it.vote_average > 0 ? Number(it.vote_average).toFixed(1) : '',
+        year: it.release_date ? String(it.release_date).slice(0, 4) : '',
+      })),
+    };
+  } catch {
+    return null;
+  }
+}
 
 // 首页模块配置接口
 interface HomeModule {
@@ -454,27 +482,19 @@ function HomeClient() {
             varietyShowsData,
             bangumiCalendarData,
           ] = await Promise.all([
-            getDoubanCategories({
-              kind: 'movie',
-              category: '热门',
-              type: '全部',
-            }).catch((error) => {
-              console.error('获取热门电影数据失败:', error);
-              return null;
-            }),
-            getDoubanCategories({
-              kind: 'tv',
-              category: 'tv',
-              type: 'tv',
-            }).catch((error) => {
+            getTmdbHomeList('kind=movie&list=popular').catch(
+              (error) => {
+                console.error('获取热门电影数据失败:', error);
+                return null;
+              }
+            ),
+            getTmdbHomeList('kind=tv&list=popular').catch((error) => {
               console.error('获取热门剧集数据失败:', error);
               return null;
             }),
-            getDoubanCategories({
-              kind: 'tv',
-              category: 'show',
-              type: 'show',
-            }).catch((error) => {
+            getTmdbHomeList(
+              'kind=tv&list=discover&genre=10764,10767'
+            ).catch((error) => {
               console.error('获取热门综艺数据失败:', error);
               return null;
             }),
@@ -575,7 +595,7 @@ function HomeClient() {
                 热门电影
               </h2>
               <Link
-                href='/douban?type=movie'
+                href='/tv/movie'
                 className='flex items-center text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
               >
                 查看更多
@@ -678,7 +698,7 @@ function HomeClient() {
                 新番放送
               </h2>
               <Link
-                href='/douban?type=anime'
+                href='/tv/anime'
                 className='flex items-center text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
               >
                 查看更多
@@ -751,7 +771,7 @@ function HomeClient() {
                 热门剧集
               </h2>
               <Link
-                href='/douban?type=tv'
+                href='/tv/series'
                 className='flex items-center text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
               >
                 查看更多
@@ -798,7 +818,7 @@ function HomeClient() {
                 热门综艺
               </h2>
               <Link
-                href='/douban?type=show'
+                href='/tv/variety'
                 className='flex items-center text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
               >
                 查看更多

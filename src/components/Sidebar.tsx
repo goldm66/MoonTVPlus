@@ -137,22 +137,22 @@ const Sidebar = ({ onToggle, activePath = '/' }: SidebarProps) => {
     {
       icon: Film,
       label: '电影',
-      href: '/douban?type=movie',
+      href: '/tv/movie',
     },
     {
       icon: Tv,
       label: '剧集',
-      href: '/douban?type=tv',
+      href: '/tv/series',
     },
     {
       icon: Cat,
       label: '动漫',
-      href: '/douban?type=anime',
+      href: '/tv/anime',
     },
     {
       icon: Clover,
       label: '综艺',
-      href: '/douban?type=show',
+      href: '/tv/variety',
     },
     {
       icon: TvMinimalPlay,
@@ -169,22 +169,22 @@ const Sidebar = ({ onToggle, activePath = '/' }: SidebarProps) => {
       {
         icon: Film,
         label: '电影',
-        href: '/douban?type=movie',
+        href: '/tv/movie',
       },
       {
         icon: Tv,
         label: '剧集',
-        href: '/douban?type=tv',
+        href: '/tv/series',
       },
       {
         icon: Cat,
         label: '动漫',
-        href: '/douban?type=anime',
+        href: '/tv/anime',
       },
       {
         icon: Clover,
         label: '综艺',
-        href: '/douban?type=show',
+        href: '/tv/variety',
       },
       ...(runtimeConfig?.LIVE_ENABLED
         ? [
@@ -237,7 +237,7 @@ const Sidebar = ({ onToggle, activePath = '/' }: SidebarProps) => {
       items.push({
         icon: Star,
         label: '自定义',
-        href: '/douban?type=custom',
+        href: '/tv',
       });
     }
 
