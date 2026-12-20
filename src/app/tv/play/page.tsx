@@ -1203,6 +1203,23 @@ function TVPlayClient() {
     }
   }, [showDanmakuSettings]);
 
+  // 电脑/触屏上也能唤出控制条：移动鼠标或点击时显示（TV 遥控器走键盘事件，不受影响）
+  useEffect(() => {
+    let lastPointerReveal = 0;
+    const revealOnPointer = () => {
+      const now = Date.now();
+      if (now - lastPointerReveal < 400) return;
+      lastPointerReveal = now;
+      revealPanel();
+    };
+    window.addEventListener('pointermove', revealOnPointer, { passive: true });
+    window.addEventListener('pointerdown', revealOnPointer, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', revealOnPointer);
+      window.removeEventListener('pointerdown', revealOnPointer);
+    };
+  }, [revealPanel]);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       // 虚拟遥控器会在多个目标派发同一个事件，每个按键只能处理一次。
