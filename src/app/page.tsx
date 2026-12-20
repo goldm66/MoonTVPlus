@@ -436,9 +436,9 @@ function HomeClient() {
       }
     };
 
-    const moviesCache = getCache('homepage_movies');
-    const tvShowsCache = getCache('homepage_tvshows');
-    const varietyCache = getCache('homepage_variety');
+    const moviesCache = getCache('homepage_movies_tmdb');
+    const tvShowsCache = getCache('homepage_tvshows_tmdb');
+    const varietyCache = getCache('homepage_variety_tmdb');
     const bangumiCache = getCache('homepage_bangumi');
     const duanjuCache = getCache('homepage_duanju');
     const upcomingCache = getCache('homepage_upcoming');
@@ -507,19 +507,19 @@ function HomeClient() {
           if (moviesData?.code === 200) {
             setHotMovies(moviesData.list);
             if (moviesData.list && moviesData.list.length > 0) {
-              setCache('homepage_movies', moviesData.list);
+              setCache('homepage_movies_tmdb', moviesData.list);
             }
           }
           if (tvShowsData?.code === 200) {
             setHotTvShows(tvShowsData.list);
             if (tvShowsData.list && tvShowsData.list.length > 0) {
-              setCache('homepage_tvshows', tvShowsData.list);
+              setCache('homepage_tvshows_tmdb', tvShowsData.list);
             }
           }
           if (varietyShowsData?.code === 200) {
             setHotVarietyShows(varietyShowsData.list);
             if (varietyShowsData.list && varietyShowsData.list.length > 0) {
-              setCache('homepage_variety', varietyShowsData.list);
+              setCache('homepage_variety_tmdb', varietyShowsData.list);
             }
           }
           setBangumiCalendarData(bangumiCalendarData);
