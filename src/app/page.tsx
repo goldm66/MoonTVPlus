@@ -20,7 +20,7 @@ import {
 } from '@/lib/bangumi.client';
 import { getTmdbImageBaseUrl } from '@/lib/tmdb-image-base';
 import { getTMDBImageUrl, TMDBItem } from '@/lib/tmdb.client';
-import { DoubanItem } from '@/lib/types';
+import { DoubanItem, DoubanResult } from '@/lib/types';
 import { base58Encode, processImageUrl } from '@/lib/utils';
 
 import AIChatPanel from '@/components/AIChatPanel';
