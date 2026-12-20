@@ -27,6 +27,7 @@ const COUNTRY_OPTIONS: Array<{ label: string; value: string }> = [
   { label: '中国香港', value: 'HK' },
   { label: '中国台湾', value: 'TW' },
   { label: '英国', value: 'GB' },
+  { label: '短剧', value: '__duanju__' },
 ];
 
 const SORT_OPTIONS: Array<{ label: string; value: string }> = [
@@ -82,24 +83,50 @@ export default function TVDiscoverPage({
       if (replace) setLoading(true);
       else setLoadingMore(true);
       try {
-        const qs = new URLSearchParams({
-          kind,
-          list: 'discover',
-          sort,
-          page: String(p),
-        });
-        if (country) qs.set('country', country);
-        const res = await fetch(`/api/tmdb/list?${qs.toString()}`, {
-          cache: 'no-store',
-        });
-        if (!res.ok) throw new Error('load failed');
-        const data = await res.json();
-        const rows: TmdbRow[] = Array.isArray(data?.data) ? data.data : [];
-        if (id !== reqId.current) return;
-        const mapped = rows.map((r) => rowToItem(r, kind));
-        setItems((prev) => (replace ? mapped : [...prev, ...mapped]));
-        setHasMore(rows.length >= 18);
-        setPage(p);
+        if (country === '__duanju__') {
+          // 短剧：来自采集站短剧分类（不混在 TMDB 剧集里）
+          const res = await fetch('/api/duanju/recommends', {
+            cache: 'no-store',
+          });
+          if (!res.ok) throw new Error('load failed');
+          const data = await res.json();
+          const rows: any[] = Array.isArray(data?.data) ? data.data : [];
+          if (id !== reqId.current) return;
+          const mapped: TVItem[] = rows.map((it: any) => ({
+            id: `duanju-${it.id}`,
+            title: it.title || '',
+            poster: it.poster || undefined,
+            year: it.year || undefined,
+            type: 'tv',
+            href: `/duanju/play?source=${encodeURIComponent(
+              it.source || ''
+            )}&id=${encodeURIComponent(it.id || '')}&title=${encodeURIComponent(
+              it.title || ''
+            )}${it.year ? `&year=${encodeURIComponent(it.year)}` : ''}`,
+          }));
+          setItems((prev) => (replace ? mapped : [...prev, ...mapped]));
+          setHasMore(false);
+          setPage(1);
+        } else {
+          const qs = new URLSearchParams({
+            kind,
+            list: 'discover',
+            sort,
+            page: String(p),
+          });
+          if (country) qs.set('country', country);
+          const res = await fetch(`/api/tmdb/list?${qs.toString()}`, {
+            cache: 'no-store',
+          });
+          if (!res.ok) throw new Error('load failed');
+          const data = await res.json();
+          const rows: TmdbRow[] = Array.isArray(data?.data) ? data.data : [];
+          if (id !== reqId.current) return;
+          const mapped = rows.map((r) => rowToItem(r, kind));
+          setItems((prev) => (replace ? mapped : [...prev, ...mapped]));
+          setHasMore(rows.length >= 18);
+          setPage(p);
+        }
       } catch {
         if (id === reqId.current && replace) setItems([]);
       } finally {
