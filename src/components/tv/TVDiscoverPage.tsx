@@ -161,7 +161,9 @@ export default function TVDiscoverPage({
           <span className='w-24 shrink-0 text-lg text-[#8d8d93]'>
             国家/地区
           </span>
-          {COUNTRY_OPTIONS.map((opt) => (
+          {COUNTRY_OPTIONS.filter(
+            (opt) => kind === 'tv' || opt.value !== '__duanju__'
+          ).map((opt) => (
             <button
               key={'c-' + opt.value}
               type='button'
