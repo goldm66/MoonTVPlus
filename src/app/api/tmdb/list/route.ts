@@ -103,6 +103,7 @@ export async function GET(request: NextRequest) {
     }
     const apiKey = getNextApiKey(tmdbApiKey);
     const base = tmdbReverseProxy || DEFAULT_TMDB_BASE_URL;
+    const today = new Date().toISOString().slice(0, 10);
 
     const fetchDiscover = async (
       mode: 'popular' | 'rating' | 'latest',
@@ -124,6 +125,9 @@ export async function GET(request: NextRequest) {
           'sort_by',
           kind === 'tv' ? 'first_air_date.desc' : 'primary_release_date.desc'
         );
+        // 只取今天及之前已上映/已首播的，未来档期（2027+）不算「最新」
+        if (kind === 'tv') q.set('first_air_date.lte', today);
+        else q.set('primary_release_date.lte', today);
       } else {
         q.set('sort_by', 'popularity.desc');
       }
@@ -156,6 +160,7 @@ export async function GET(request: NextRequest) {
         }
       }
       items = Array.from(merged.values())
+        .filter((it) => !it.release_date || it.release_date <= today)
         .filter((it) => it.vote_average >= 5.5 || (it.popularity || 0) > 50)
         .sort((a, b) => combinedScore(b) - combinedScore(a));
     } else {
