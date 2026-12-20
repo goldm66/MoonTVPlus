@@ -1,16 +1,11 @@
-import TVBrowsePage from '@/components/tv/TVBrowsePage';
+import TVDiscoverPage from '@/components/tv/TVDiscoverPage';
 
 export default function TVMoviePage() {
   return (
-    <TVBrowsePage
+    <TVDiscoverPage
+      kind='movie'
       title='电影'
-      subtitle='浏览TMDB热门、高分、动作与科幻电影'
-      sections={[
-        { title: '热门电影', query: 'kind=movie&list=popular' },
-        { title: '高分电影', query: 'kind=movie&list=top_rated' },
-        { title: '动作电影', query: 'kind=movie&list=discover&genre=28' },
-        { title: '科幻电影', query: 'kind=movie&list=discover&genre=878' },
-      ]}
+      subtitle='按国家/地区分类，按热度、上映时间与评分的综合推荐，发现好看的电影'
     />
   );
 }
