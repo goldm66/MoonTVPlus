@@ -1678,7 +1678,7 @@ function TVPlayClient() {
           showPanel ? 'opacity-100' : 'invisible pointer-events-none opacity-0'
         }`}
       >
-        <div className='min-w-0 rounded-2xl bg-[#19191b]/95 px-4 py-3 text-right'>
+        <div className='min-w-0 rounded-2xl bg-[#19191b]/20 px-4 py-3 text-right'>
           <div className='max-w-[60vw] truncate text-2xl font-medium'>
             {detail.title}
           </div>
@@ -1694,7 +1694,7 @@ function TVPlayClient() {
           showPanel ? 'opacity-100' : 'invisible pointer-events-none opacity-0'
         }`}
       >
-        <div className='rounded-2xl border border-white/[0.08] bg-[#19191b]/95 p-2'>
+        <div className='rounded-2xl border border-white/[0.08] bg-[#19191b]/20 p-2'>
           <div
             onFocusCapture={scrollFocusedControlIntoView}
             className='flex items-center gap-2 overflow-x-auto overscroll-x-contain p-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&_button]:shrink-0 [&_button]:whitespace-nowrap'
@@ -1702,7 +1702,7 @@ function TVPlayClient() {
             <button
               onClick={() => switchEpisode(episodeIndex - 1)}
               data-tv-player-control
-              className='tv-focusable flex cursor-pointer items-center gap-2 rounded-lg bg-[#232325] px-4 py-3 text-xl font-medium outline-none hover:bg-[#303033]'
+              className='tv-focusable flex cursor-pointer items-center gap-2 rounded-lg bg-[#232325]/20 px-4 py-3 text-xl font-medium outline-none hover:bg-[#303033]/40'
             >
               <SkipBack
                 strokeWidth={1.5}
@@ -1715,7 +1715,7 @@ function TVPlayClient() {
               ref={playPauseButtonRef}
               onClick={() => setToggleCommand((value) => value + 1)}
               data-tv-player-control
-              className='tv-focusable tv-focusable-light flex min-h-14 cursor-pointer items-center gap-2 rounded-lg bg-[#ededed] px-5 py-3 text-xl font-medium text-[#141415] outline-none hover:bg-white'
+              className='tv-focusable tv-focusable-light flex min-h-14 cursor-pointer items-center gap-2 rounded-lg bg-[#ededed]/20 px-5 py-3 text-xl font-medium text-[#ededed] outline-none hover:bg-[#ededed]/30'
             >
               {isPlaying ? (
                 <Pause
@@ -1735,7 +1735,7 @@ function TVPlayClient() {
             <button
               onClick={() => switchEpisode(episodeIndex + 1)}
               data-tv-player-control
-              className='tv-focusable flex cursor-pointer items-center gap-2 rounded-lg bg-[#232325] px-4 py-3 text-xl font-medium outline-none hover:bg-[#303033]'
+              className='tv-focusable flex cursor-pointer items-center gap-2 rounded-lg bg-[#232325]/20 px-4 py-3 text-xl font-medium outline-none hover:bg-[#303033]/40'
             >
               下一集
               <SkipForward
@@ -1750,7 +1750,7 @@ function TVPlayClient() {
               }
               data-tv-player-dialog-trigger='episodes'
               data-tv-player-control
-              className='tv-focusable flex cursor-pointer items-center gap-2 rounded-lg bg-[#232325] px-4 py-3 text-xl font-medium outline-none hover:bg-[#303033]'
+              className='tv-focusable flex cursor-pointer items-center gap-2 rounded-lg bg-[#232325]/20 px-4 py-3 text-xl font-medium outline-none hover:bg-[#303033]/40'
             >
               <ListVideo
                 strokeWidth={1.5}
@@ -1764,7 +1764,7 @@ function TVPlayClient() {
               onClick={toggleFavorite}
               data-tv-player-control
               className={`tv-focusable flex cursor-pointer items-center gap-2 rounded-lg px-4 py-3 text-xl font-medium outline-none ${
-                favorited ? 'bg-[#303033]' : 'bg-[#232325]'
+                favorited ? 'bg-[#303033]/40' : 'bg-[#232325]/20'
               }`}
             >
               <Heart
@@ -1782,7 +1782,7 @@ function TVPlayClient() {
               }
               data-tv-player-dialog-trigger='detail'
               data-tv-player-control
-              className='tv-focusable flex cursor-pointer items-center gap-2 rounded-lg bg-[#232325] px-4 py-3 text-xl font-medium outline-none hover:bg-[#303033]'
+              className='tv-focusable flex cursor-pointer items-center gap-2 rounded-lg bg-[#232325]/20 px-4 py-3 text-xl font-medium outline-none hover:bg-[#303033]/40'
             >
               <Info
                 strokeWidth={1.5}
@@ -1796,7 +1796,7 @@ function TVPlayClient() {
               onClick={() => setDanmakuEnabled((v) => !v)}
               data-tv-player-control
               className={`tv-focusable flex cursor-pointer items-center gap-2 rounded-lg px-4 py-3 text-xl font-medium outline-none ${
-                danmakuEnabled ? 'bg-[#303033]' : 'bg-[#232325]'
+                danmakuEnabled ? 'bg-[#303033]/40' : 'bg-[#232325]/20'
               }`}
             >
               <MessageCircle
@@ -1812,7 +1812,7 @@ function TVPlayClient() {
               }
               data-tv-player-dialog-trigger='danmaku'
               data-tv-player-control
-              className='tv-focusable flex cursor-pointer items-center gap-2 rounded-lg bg-[#232325] px-4 py-3 text-xl font-medium outline-none hover:bg-[#303033]'
+              className='tv-focusable flex cursor-pointer items-center gap-2 rounded-lg bg-[#232325]/20 px-4 py-3 text-xl font-medium outline-none hover:bg-[#303033]/40'
             >
               <SlidersHorizontal
                 strokeWidth={1.5}
@@ -1826,7 +1826,7 @@ function TVPlayClient() {
               onClick={() => setAdFilterEnabled((v) => !v)}
               data-tv-player-control
               className={`tv-focusable flex cursor-pointer items-center gap-2 rounded-lg px-4 py-3 text-xl font-medium outline-none ${
-                adFilterEnabled ? 'bg-[#303033]' : 'bg-[#232325]'
+                adFilterEnabled ? 'bg-[#303033]/40' : 'bg-[#232325]/20'
               }`}
             >
               <ShieldOff
@@ -1839,7 +1839,7 @@ function TVPlayClient() {
             <button
               onClick={cyclePlaybackRate}
               data-tv-player-control
-              className='tv-focusable flex cursor-pointer items-center gap-2 rounded-lg bg-[#232325] px-4 py-3 text-xl font-medium outline-none hover:bg-[#303033]'
+              className='tv-focusable flex cursor-pointer items-center gap-2 rounded-lg bg-[#232325]/20 px-4 py-3 text-xl font-medium outline-none hover:bg-[#303033]/40'
             >
               {playbackRate}x
             </button>
@@ -1848,7 +1848,7 @@ function TVPlayClient() {
               aria-pressed={muted}
               onClick={toggleMute}
               data-tv-player-control
-              className='tv-focusable h-14 w-14 rounded-lg bg-[#232325] p-4 outline-none hover:bg-[#303033]'
+              className='tv-focusable h-14 w-14 rounded-lg bg-[#232325]/20 p-4 outline-none hover:bg-[#303033]/40'
               title='静音'
             >
               {muted ? (
@@ -1869,7 +1869,7 @@ function TVPlayClient() {
               aria-label='全屏'
               onClick={toggleFullscreen}
               data-tv-player-control
-              className='tv-focusable h-14 w-14 rounded-lg bg-[#232325] p-4 outline-none hover:bg-[#303033]'
+              className='tv-focusable h-14 w-14 rounded-lg bg-[#232325]/20 p-4 outline-none hover:bg-[#303033]/40'
             >
               <Maximize
                 strokeWidth={1.5}
