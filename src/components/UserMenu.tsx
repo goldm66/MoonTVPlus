@@ -40,7 +40,7 @@ import { createPortal } from 'react-dom';
 
 import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
 import { clearAllDanmakuCache, getDanmakuCacheStats } from '@/lib/danmaku/api';
-import { SAVE_LIVE_PLAY_RECORDS_KEY } from '@/lib/db.client';
+import { LIVE_AUTO_SPEED_TEST_KEY, SAVE_LIVE_PLAY_RECORDS_KEY } from '@/lib/db.client';
 import {
   LOCAL_SETTINGS_KEYS,
   LOCAL_SETTINGS_SYNC_LAST_PULL_KEY,
@@ -49,6 +49,7 @@ import {
 import { clearBangumiImageFallbackCache } from '@/lib/utils';
 import { CURRENT_VERSION } from '@/lib/version';
 import { UpdateStatus } from '@/lib/version_check';
+import { useBangumiProxyScript } from '@/hooks/useBangumiProxyScript';
 
 import { DeviceManagementPanel } from './DeviceManagementPanel';
 import { DownloadManagementPanel } from './DownloadManagementPanel';
@@ -106,6 +107,8 @@ export const UserMenu: React.FC = () => {
   const [subscribeAdFilterEnabled, setSubscribeAdFilterEnabled] =
     useState(false);
   const [subscribeYellowFilterEnabled, setSubscribeYellowFilterEnabled] =
+    useState(false);
+  const [subscribeIncludeTVBoxEnabled, setSubscribeIncludeTVBoxEnabled] =
     useState(false);
 
   // Web 电视扫码登录入口（手机摄像头扫描电视端二维码）
@@ -168,13 +171,14 @@ export const UserMenu: React.FC = () => {
   // 设置相关状态
   const [defaultAggregateSearch, setDefaultAggregateSearch] = useState(true);
   const [saveLivePlayRecords, setSaveLivePlayRecords] = useState(false);
+  const [liveAutoSpeedTest, setLiveAutoSpeedTest] = useState(false);
   const [doubanProxyUrl, setDoubanProxyUrl] = useState('');
   const [enableOptimization, setEnableOptimization] = useState(true);
   const [preferStrategy, setPreferStrategy] = useState<'fast' | 'full'>('fast');
   const [preferMode, setPreferMode] = useState<
     'balanced' | 'resolution' | 'speed'
   >('balanced'); // 优选偏好：综合判定/分辨率优先/网速优先
-  const [speedTestTimeout, setSpeedTestTimeout] = useState(4000); // 测速超时时间（毫秒）
+  const [speedTestTimeout, setSpeedTestTimeout] = useState(6000); // 测速超时时间（毫秒）
   const [fluidSearch, setFluidSearch] = useState(true);
   const [tmdbBackdropDisabled, setTmdbBackdropDisabled] = useState(false);
   const [enableTrailers, setEnableTrailers] = useState(false);
@@ -188,9 +192,12 @@ export const UserMenu: React.FC = () => {
     useState('server-proxy');
   const [animeCustomBaseUrl, setAnimeCustomBaseUrl] = useState('');
   const [animeImageBaseUrl, setAnimeImageBaseUrl] = useState('');
-  const [bangumiProxyScript, setBangumiProxyScript] = useState('');
-  const [bangumiProxyScriptCopied, setBangumiProxyScriptCopied] =
-    useState(false);
+  const {
+    preview: bangumiProxyScriptPreview,
+    handleToggle: handleBangumiProxyScriptToggle,
+    copyScript: copyBangumiProxyScript,
+    copyLabel: bangumiProxyScriptCopyLabel,
+  } = useBangumiProxyScript();
   const [doubanImageProxyType, setDoubanImageProxyType] = useState(
     'cmliussss-cdn-tencent'
   );
@@ -218,6 +225,7 @@ export const UserMenu: React.FC = () => {
     useState(true);
   const [disablePlaybackThumbnail, setDisablePlaybackThumbnail] =
     useState(true);
+  const [disableDuanjuVertical, setDisableDuanjuVertical] = useState(false);
   const [disableEpisodeTitleFetch, setDisableEpisodeTitleFetch] =
     useState(false);
   const [disableAutoLoadDanmaku, setDisableAutoLoadDanmaku] = useState(false);
@@ -276,6 +284,17 @@ export const UserMenu: React.FC = () => {
 
   // 折叠面板状态
   const [isDoubanSectionOpen, setIsDoubanSectionOpen] = useState(false);
+
+  const defaultAnimeCustomBaseUrl =
+    typeof window !== 'undefined'
+      ? ((window as any).RUNTIME_CONFIG?.BANGUMI_CUSTOM_BASE_URL as string) ||
+        ''
+      : '';
+  const defaultAnimeImageBaseUrl =
+    typeof window !== 'undefined'
+      ? ((window as any).RUNTIME_CONFIG
+          ?.BANGUMI_CUSTOM_IMAGE_BASE_URL as string) || ''
+      : '';
 
   // TMDB 图片设置（默认取站点配置的 TMDB 图片默认地址，用户可本地覆盖）
   const [tmdbImageBaseUrl, setTmdbImageBaseUrl] = useState(
@@ -350,7 +369,7 @@ export const UserMenu: React.FC = () => {
   const animeDataSourceOptions = [
     { value: 'direct', label: '直连（浏览器直连 Bangumi）' },
     { value: 'server-proxy', label: '服务器代理（由服务器访问 Bangumi）' },
-    { value: 'sakura', label: '桜色镜像站（bangumi.lol）' },
+    { value: 'sakura', label: '镜像站（bgm.lat）' },
     { value: 'custom-baseurl', label: '自定义 Base URL' },
   ];
 
@@ -517,7 +536,8 @@ export const UserMenu: React.FC = () => {
           buildSubscribeUrl(
             token,
             subscribeAdFilterEnabled,
-            subscribeYellowFilterEnabled
+            subscribeYellowFilterEnabled,
+            subscribeIncludeTVBoxEnabled
           )
         );
       }
@@ -553,7 +573,8 @@ export const UserMenu: React.FC = () => {
               buildSubscribeUrl(
                 token,
                 subscribeAdFilterEnabled,
-                subscribeYellowFilterEnabled
+                subscribeYellowFilterEnabled,
+                subscribeIncludeTVBoxEnabled
               )
             );
 
@@ -594,7 +615,8 @@ export const UserMenu: React.FC = () => {
   const buildSubscribeUrl = (
     token: string,
     adFilter: boolean,
-    yellowFilter: boolean
+    yellowFilter: boolean,
+    includeTVBox: boolean
   ) => {
     const currentOrigin = window.location.origin;
     const url = new URL('/api/tvbox/subscribe', currentOrigin);
@@ -604,6 +626,9 @@ export const UserMenu: React.FC = () => {
     }
     if (yellowFilter) {
       url.searchParams.set('yellowFilter', 'true');
+    }
+    if (includeTVBox) {
+      url.searchParams.set('includeTVBox', 'true');
     }
     return url.toString();
   };
@@ -637,6 +662,13 @@ export const UserMenu: React.FC = () => {
       );
       if (savedSaveLivePlayRecords !== null) {
         setSaveLivePlayRecords(savedSaveLivePlayRecords === 'true');
+      }
+
+      const savedLiveAutoSpeedTest = localStorage.getItem(
+        LIVE_AUTO_SPEED_TEST_KEY
+      );
+      if (savedLiveAutoSpeedTest !== null) {
+        setLiveAutoSpeedTest(savedLiveAutoSpeedTest === 'true');
       }
 
       const savedDoubanDataSource = localStorage.getItem('doubanDataSource');
@@ -684,13 +716,6 @@ export const UserMenu: React.FC = () => {
 
       const savedAnimeImageBaseUrl = localStorage.getItem('animeImageBaseUrl');
       setAnimeImageBaseUrl(savedAnimeImageBaseUrl || '');
-
-      fetch('/scripts/bangumi-proxy.worker.js')
-        .then((response) => (response.ok ? response.text() : ''))
-        .then(setBangumiProxyScript)
-        .catch((error) => {
-          console.error('加载 Bangumi Workers 脚本失败:', error);
-        });
 
       const savedDoubanImageProxyType = localStorage.getItem(
         'doubanImageProxyType'
@@ -802,6 +827,13 @@ export const UserMenu: React.FC = () => {
       );
       if (savedDisablePlaybackThumbnail !== null) {
         setDisablePlaybackThumbnail(savedDisablePlaybackThumbnail === 'true');
+      }
+
+      const savedDisableDuanjuVertical = localStorage.getItem(
+        'disableDuanjuVertical'
+      );
+      if (savedDisableDuanjuVertical !== null) {
+        setDisableDuanjuVertical(savedDisableDuanjuVertical === 'true');
       }
 
       const savedDisableEpisodeTitleFetch = localStorage.getItem(
@@ -1636,13 +1668,15 @@ export const UserMenu: React.FC = () => {
       buildSubscribeUrl(
         tvboxToken,
         subscribeAdFilterEnabled,
-        subscribeYellowFilterEnabled
+        subscribeYellowFilterEnabled,
+        subscribeIncludeTVBoxEnabled
       )
     );
   }, [
     tvboxToken,
     subscribeAdFilterEnabled,
     subscribeYellowFilterEnabled,
+    subscribeIncludeTVBoxEnabled,
     isSubscribeOpen,
   ]);
 
@@ -1713,6 +1747,17 @@ export const UserMenu: React.FC = () => {
     setSaveLivePlayRecords(value);
     if (typeof window !== 'undefined') {
       localStorage.setItem(SAVE_LIVE_PLAY_RECORDS_KEY, String(value));
+    }
+  };
+
+  const handleLiveAutoSpeedTestToggle = (value: boolean) => {
+    setLiveAutoSpeedTest(value);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(LIVE_AUTO_SPEED_TEST_KEY, String(value));
+      // 广播给直播页，让开关即时生效
+      window.dispatchEvent(
+        new CustomEvent('liveAutoSpeedTestChanged', { detail: { enabled: value } })
+      );
     }
   };
 
@@ -1953,11 +1998,8 @@ export const UserMenu: React.FC = () => {
   };
 
   const handleCopyBangumiProxyScript = async () => {
-    if (!bangumiProxyScript) return;
     try {
-      await navigator.clipboard.writeText(bangumiProxyScript);
-      setBangumiProxyScriptCopied(true);
-      setTimeout(() => setBangumiProxyScriptCopied(false), 2000);
+      await copyBangumiProxyScript();
     } catch (error) {
       console.error('复制 Bangumi Workers 脚本失败:', error);
     }
@@ -2043,6 +2085,13 @@ export const UserMenu: React.FC = () => {
     setDisablePlaybackThumbnail(value);
     if (typeof window !== 'undefined') {
       localStorage.setItem('disablePlaybackThumbnail', String(value));
+    }
+  };
+
+  const handleDisableDuanjuVerticalToggle = (value: boolean) => {
+    setDisableDuanjuVertical(value);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('disableDuanjuVertical', String(value));
     }
   };
 
@@ -2205,6 +2254,7 @@ export const UserMenu: React.FC = () => {
 
     setDefaultAggregateSearch(true);
     setSaveLivePlayRecords(false);
+    setLiveAutoSpeedTest(false);
     setEnableOptimization(true);
     setPreferStrategy('fast');
     setPreferMode('balanced');
@@ -2244,6 +2294,7 @@ export const UserMenu: React.FC = () => {
     if (typeof window !== 'undefined') {
       localStorage.setItem('defaultAggregateSearch', JSON.stringify(true));
       localStorage.setItem(SAVE_LIVE_PLAY_RECORDS_KEY, 'false');
+      localStorage.setItem(LIVE_AUTO_SPEED_TEST_KEY, 'false');
       localStorage.setItem('enableOptimization', JSON.stringify(true));
       localStorage.setItem('preferStrategy', 'fast');
       localStorage.setItem('preferMode', 'balanced');
@@ -2268,6 +2319,7 @@ export const UserMenu: React.FC = () => {
       localStorage.setItem('nextEpisodePreCache', 'true');
       localStorage.setItem('nextEpisodeDanmakuPreload', 'true');
       localStorage.setItem('disablePlaybackThumbnail', 'true');
+      localStorage.setItem('disableDuanjuVertical', 'false');
       localStorage.setItem('disableEpisodeTitleFetch', 'false');
       localStorage.setItem(
         'disableAutoLoadDanmaku',
@@ -2354,6 +2406,9 @@ export const UserMenu: React.FC = () => {
       case 'saveLivePlayRecords':
         setSaveLivePlayRecords(false);
         break;
+      case 'liveAutoSpeedTest':
+        setLiveAutoSpeedTest(false);
+        break;
       case 'enableOptimization':
         setEnableOptimization(true);
         break;
@@ -2364,7 +2419,7 @@ export const UserMenu: React.FC = () => {
         setPreferMode('balanced');
         break;
       case 'speedTestTimeout':
-        setSpeedTestTimeout(4000);
+        setSpeedTestTimeout(6000);
         break;
       case 'maxConcurrentDownloads':
         setMaxConcurrentDownloads(6);
@@ -2457,6 +2512,9 @@ export const UserMenu: React.FC = () => {
       case 'disablePlaybackThumbnail':
         setDisablePlaybackThumbnail(true);
         break;
+      case 'disableDuanjuVertical':
+        setDisableDuanjuVertical(false);
+        break;
       case 'disableEpisodeTitleFetch':
         setDisableEpisodeTitleFetch(false);
         break;
@@ -2512,6 +2570,15 @@ export const UserMenu: React.FC = () => {
           break;
         case 'saveLivePlayRecords':
           setSaveLivePlayRecords(value === 'true');
+          break;
+        case 'liveAutoSpeedTest':
+          setLiveAutoSpeedTest(value === 'true');
+          // 远端同步后广播给直播页，让开关即时生效
+          window.dispatchEvent(
+            new CustomEvent('liveAutoSpeedTestChanged', {
+              detail: { enabled: value === 'true' },
+            })
+          );
           break;
         case 'enableOptimization':
           setEnableOptimization(value === 'true');
@@ -2598,6 +2665,9 @@ export const UserMenu: React.FC = () => {
           break;
         case 'disablePlaybackThumbnail':
           setDisablePlaybackThumbnail(value === 'true');
+          break;
+        case 'disableDuanjuVertical':
+          setDisableDuanjuVertical(value === 'true');
           break;
         case 'disableEpisodeTitleFetch':
           setDisableEpisodeTitleFetch(value === 'true');
@@ -3805,7 +3875,10 @@ export const UserMenu: React.FC = () => {
                         <input
                           type='text'
                           className='w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-all duration-200 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 shadow-sm hover:border-gray-400 dark:hover:border-gray-500'
-                          placeholder='例如: https://api.bgm.tv 或 https://bangumi-proxy.example.com'
+                          placeholder={
+                            defaultAnimeCustomBaseUrl ||
+                            '例如: https://api.bgm.tv 或 https://bangumi-proxy.example.com'
+                          }
                           value={animeCustomBaseUrl}
                           onChange={(e) =>
                             handleAnimeCustomBaseUrlChange(e.target.value)
@@ -3813,8 +3886,9 @@ export const UserMenu: React.FC = () => {
                         />
                         {!animeCustomBaseUrl.trim() && (
                           <p className='text-xs text-amber-600 dark:text-amber-400 mt-1'>
-                            未填写时自定义 Base URL 会自动按 Bangumi
-                            官方直连处理。
+                            {defaultAnimeCustomBaseUrl
+                              ? `未填写时使用站点默认地址：${defaultAnimeCustomBaseUrl}`
+                              : '未填写时自定义 Base URL 会自动按 Bangumi 官方直连处理。'}
                           </p>
                         )}
                       </div>
@@ -3826,19 +3900,32 @@ export const UserMenu: React.FC = () => {
                       <input
                         type='text'
                         className='w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-all duration-200 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 shadow-sm hover:border-gray-400 dark:hover:border-gray-500'
-                        placeholder='例如: https://proxy.example.com'
+                        placeholder={
+                          defaultAnimeImageBaseUrl ||
+                          '例如: https://proxy.example.com'
+                        }
                         value={animeImageBaseUrl}
                         onChange={(e) =>
                           handleAnimeImageBaseUrlChange(e.target.value)
                         }
                       />
+                      {!animeImageBaseUrl.trim() && (
+                        <p className='text-xs text-amber-600 dark:text-amber-400 mt-1'>
+                          {defaultAnimeImageBaseUrl
+                            ? `未填写时使用站点默认图片地址：${defaultAnimeImageBaseUrl}`
+                            : '未填写时使用原始图片地址。'}
+                        </p>
+                      )}
                       <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
                         用于替换 Bangumi
                         图片域名。只需填写基础部分，不需要填写完整图片路径。
                       </p>
                     </div>
 
-                    <details className='group rounded-lg border border-green-200 bg-green-50/60 p-3 dark:border-green-900/50 dark:bg-green-900/10'>
+                    <details
+                      onToggle={handleBangumiProxyScriptToggle}
+                      className='group rounded-lg border border-green-200 bg-green-50/60 p-3 dark:border-green-900/50 dark:bg-green-900/10'
+                    >
                       <summary className='flex cursor-pointer list-none items-center justify-between gap-2'>
                         <div className='min-w-0'>
                           <label className='text-xs font-medium text-gray-700 dark:text-gray-300'>
@@ -3857,19 +3944,16 @@ export const UserMenu: React.FC = () => {
                               e.stopPropagation();
                               handleCopyBangumiProxyScript();
                             }}
-                            disabled={!bangumiProxyScript}
-                            className='inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50'
+                            className='inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-green-700'
                           >
                             <Copy className='h-3.5 w-3.5' />
-                            {bangumiProxyScriptCopied ? '已复制' : '复制脚本'}
+                            {bangumiProxyScriptCopyLabel}
                           </button>
                           <ChevronDown className='h-4 w-4 text-green-600 transition-transform group-open:rotate-180 dark:text-green-400' />
                         </div>
                       </summary>
                       <pre className='mt-3 max-h-40 overflow-auto rounded-lg border border-gray-200 bg-white p-3 text-xs text-gray-700 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-300'>
-                        <code>
-                          {bangumiProxyScript || '正在加载 /scripts/bangumi-proxy.worker.js ...'}
-                        </code>
+                        <code>{bangumiProxyScriptPreview}</code>
                       </pre>
                     </details>
                   </div>
@@ -4129,6 +4213,32 @@ export const UserMenu: React.FC = () => {
                       </p>
                     </div>
                   )}
+
+                  {/* 电视直播自动测速 */}
+                  <div className='flex items-center justify-between'>
+                    <div>
+                      <h4 className='text-sm font-medium text-gray-700 dark:text-gray-300'>
+                        电视直播自动测速
+                      </h4>
+                      <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
+                        开启后自动测速当前分组下的线路
+                      </p>
+                    </div>
+                    <label className='flex items-center cursor-pointer'>
+                      <div className='relative'>
+                        <input
+                          type='checkbox'
+                          className='sr-only peer'
+                          checked={liveAutoSpeedTest}
+                          onChange={(e) =>
+                            handleLiveAutoSpeedTestToggle(e.target.checked)
+                          }
+                        />
+                        <div className='w-11 h-6 bg-gray-300 rounded-full peer-checked:bg-green-500 transition-colors dark:bg-gray-600'></div>
+                        <div className='absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full transition-transform peer-checked:translate-x-5'></div>
+                      </div>
+                    </label>
+                  </div>
 
                   {/* 流式搜索 */}
                   <div className='flex items-center justify-between'>
@@ -4769,6 +4879,32 @@ export const UserMenu: React.FC = () => {
                             handleDisablePlaybackThumbnailToggle(
                               e.target.checked
                             )
+                          }
+                        />
+                        <div className='w-11 h-6 bg-gray-300 rounded-full peer-checked:bg-green-500 transition-colors dark:bg-gray-600'></div>
+                        <div className='absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full transition-transform peer-checked:translate-x-5'></div>
+                      </div>
+                    </label>
+                  </div>
+
+                  {/* 禁用短剧竖屏模式 */}
+                  <div className='flex items-center justify-between'>
+                    <div>
+                      <h4 className='text-sm font-medium text-gray-700 dark:text-gray-300'>
+                        禁用短剧竖屏模式
+                      </h4>
+                      <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
+                        禁用后短剧不再进入竖屏模式
+                      </p>
+                    </div>
+                    <label className='flex items-center cursor-pointer'>
+                      <div className='relative'>
+                        <input
+                          type='checkbox'
+                          className='sr-only peer'
+                          checked={disableDuanjuVertical}
+                          onChange={(e) =>
+                            handleDisableDuanjuVerticalToggle(e.target.checked)
                           }
                         />
                         <div className='w-11 h-6 bg-gray-300 rounded-full peer-checked:bg-green-500 transition-colors dark:bg-gray-600'></div>
@@ -5520,6 +5656,24 @@ export const UserMenu: React.FC = () => {
                       </div>
                       <span className={`h-5 w-9 rounded-full p-0.5 transition ${subscribeYellowFilterEnabled ? 'bg-yellow-500' : 'bg-slate-300 dark:bg-slate-700'}`}>
                         <span className={`block h-4 w-4 rounded-full bg-white transition ${subscribeYellowFilterEnabled ? 'translate-x-4' : ''}`} />
+                      </span>
+                    </button>
+                    <button
+                      type='button'
+                      role='switch'
+                      aria-checked={subscribeIncludeTVBoxEnabled}
+                      onClick={() => {
+                        setSubscribeIncludeTVBoxEnabled((prev) => !prev);
+                        setCopySuccess(false);
+                      }}
+                      className='flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left transition hover:border-green-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 dark:border-white/10 dark:bg-slate-900/70 sm:col-span-2'
+                    >
+                      <div>
+                        <div className='text-sm font-bold text-slate-800 dark:text-slate-200'>加入 TVBox 源</div>
+                        <div className='mt-1 text-xs text-slate-500 dark:text-slate-400'>开启后返回原有源与 TVBox 桥接源的多仓订阅</div>
+                      </div>
+                      <span aria-hidden='true' className={`h-5 w-9 shrink-0 rounded-full p-0.5 transition ${subscribeIncludeTVBoxEnabled ? 'bg-green-500' : 'bg-slate-300 dark:bg-slate-700'}`}>
+                        <span className={`block h-4 w-4 rounded-full bg-white transition ${subscribeIncludeTVBoxEnabled ? 'translate-x-4' : ''}`} />
                       </span>
                     </button>
                   </div>
